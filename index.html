@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AURELIA ATELIER | Bespoke Luxury Interiors</title>
+  <title>AURELIA ATELIER | Bespoke 3D & 360° Luxury Interiors</title>
 
-  <!-- Luxury Fonts: Cormorant Garamond & Plus Jakarta Sans -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -13,17 +13,20 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- GSAP & ScrollTrigger for Staircase Descent & Smooth Animations -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- Three.js for Real-Time 3D Staircase & Residence Walkthrough (No GLB needed) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Pannellum for True 360° Room Rotation -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            obsidian: '#121212',
-            espresso: '#1C1917',
+            obsidian: '#0D0D0D',
+            espresso: '#181513',
             alabaster: '#F5F2EB',
             champagne: '#C5A059',
           },
@@ -38,272 +41,323 @@
 
   <style>
     body {
-      background-color: #121212;
+      background-color: #0D0D0D;
       color: #F5F2EB;
       font-family: 'Plus Jakarta Sans', sans-serif;
       overflow-x: hidden;
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0D0D0D; }
+    ::-webkit-scrollbar-thumb { background: #C5A059; border-radius: 3px; }
+
+    /* Auto-Hide Smart Header */
+    #main-header {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
     }
-    ::-webkit-scrollbar-track {
-      background: #121212;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #C5A059;
-      border-radius: 3px;
+    #main-header.header-hidden {
+      transform: translate(-50%, -140%);
+      opacity: 0;
+      pointer-events: none;
     }
 
-    /* Glassmorphism Nav & Cards */
     .luxury-glass {
-      background: rgba(18, 18, 18, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(197, 160, 89, 0.22);
+      background: rgba(13, 13, 13, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(197, 160, 89, 0.25);
     }
 
-    /* Hotspot Pulse Animation */
-    @keyframes pulseGold {
-      0% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.75); }
-      70% { box-shadow: 0 0 0 14px rgba(197, 160, 89, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(197, 160, 89, 0); }
+    /* Split Gate Reveal Animation */
+    .gate-door-left, .gate-door-right {
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .hotspot-dot {
-      animation: pulseGold 2.2s infinite;
+    .gates-opened .gate-door-left {
+      transform: translateX(-100%);
     }
+    .gates-opened .gate-door-right {
+      transform: translateX(100%);
+    }
+
+    .pnlm-container { background: #0D0D0D !important; }
   </style>
 </head>
 <body class="antialiased selection:bg-champagne selection:text-obsidian">
 
-  <!-- TOP NAVIGATION -->
-  <header class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-6xl">
-    <nav class="luxury-glass rounded-full px-6 py-3.5 flex items-center justify-between">
-      <a href="#entry" class="flex items-center gap-2.5">
+  <!-- SMART AUTO-HIDE HEADER (Hides on scroll down, returns on scroll up) -->
+  <header id="main-header" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-6xl">
+    <nav class="luxury-glass rounded-full px-6 py-3.5 flex items-center justify-between shadow-2xl">
+      <a href="#hero" class="flex items-center gap-2.5">
         <span class="w-2.5 h-2.5 rotate-45 bg-champagne inline-block"></span>
-        <span class="font-serif text-xl md:text-2xl tracking-[0.18em] text-alabaster font-medium">AURELIA</span>
+        <span class="font-serif text-xl md:text-2xl tracking-[0.2em] text-alabaster">AURELIA</span>
       </a>
 
-      <div class="hidden md:flex items-center gap-8 text-xs tracking-[0.2em] uppercase text-alabaster/80">
-        <a href="#walkthrough" class="hover:text-champagne transition">The Descent</a>
-        <a href="#chandelier" class="hover:text-champagne transition">360° Atelier</a>
-        <a href="#materials" class="hover:text-champagne transition">Materials</a>
-        <a href="#portfolio" class="hover:text-champagne transition">Residences</a>
+      <div class="hidden md:flex items-center gap-8 text-[11px] tracking-[0.22em] uppercase text-alabaster/80">
+        <a href="#walkthrough-3d" class="hover:text-champagne transition">3D Staircase Tour</a>
+        <a href="#tour-360" class="hover:text-champagne transition">360° Rooms</a>
+        <a href="#surfaces" class="hover:text-champagne transition">Surfaces & Fixtures</a>
+        <a href="#residences" class="hover:text-champagne transition">Residences</a>
+        <a href="#estimator" class="hover:text-champagne transition">₹50L–₹50Cr</a>
       </div>
 
-      <a href="#contact" class="border border-champagne/70 text-champagne hover:bg-champagne hover:text-obsidian transition px-4 py-2 rounded-full text-xs tracking-[0.15em] uppercase font-medium">
-        Private Tour
+      <a href="#contact" class="border border-champagne/70 text-champagne hover:bg-champagne hover:text-obsidian transition px-4 py-2 rounded-full text-[11px] tracking-[0.16em] uppercase font-medium">
+        Private Consult
       </a>
     </nav>
   </header>
 
-  <!-- 1. HERO SECTION: GRAND BUNGALOW GATE ENTRY -->
-  <section id="entry" class="relative h-screen w-full overflow-hidden flex items-end pb-16 md:pb-24">
-    <!-- Background Image with Zoom-In Entry Effect -->
-    <div id="hero-bg" class="absolute inset-0 scale-105 transition-transform duration-1000">
+  <!-- 1. HERO SECTION: INTERACTIVE ESTATE GATE ENTRY -->
+  <section id="hero" class="relative h-screen w-full overflow-hidden flex items-end pb-14 md:pb-20">
+    <!-- Background Architectural View -->
+    <div id="hero-bg" class="absolute inset-0 transition-transform duration-1000 scale-105">
       <img
         src="images/gate.jpg"
-        onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85'"
-        alt="Grand Luxury Bungalow Entrance"
+        onerror="this.src='https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=2000&q=85'"
+        alt="Luxury Villa Gate"
         class="w-full h-full object-cover object-center"
       />
-      <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-obsidian/30"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-obsidian/25"></div>
     </div>
 
-    <!-- Hero Content -->
-    <div class="relative z-10 max-w-6xl mx-auto px-6 w-full">
-      <p class="text-champagne text-xs md:text-sm tracking-[0.3em] uppercase mb-3">
-        Architectural Interior Atelier • Est. Luxury Residences
-      </p>
-      <h1 class="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-normal leading-[1.05] text-alabaster max-w-4xl">
+    <!-- Interactive Split Architectural Gate Overlay (Opens on click or scroll) -->
+    <div id="gate-curtain" class="pointer-events-none absolute inset-0 z-10 flex">
+      <div class="gate-door-left w-1/2 h-full bg-obsidian/55 backdrop-blur-[2px] border-r border-champagne/30 flex items-center justify-end pr-6">
+        <span class="hidden sm:block text-[10px] tracking-[0.35em] uppercase text-champagne/70 rotate-180" style="writing-mode: vertical-rl;">ESTATE GATE • WEST WING</span>
+      </div>
+      <div class="gate-door-right w-1/2 h-full bg-obsidian/55 backdrop-blur-[2px] border-l border-champagne/30 flex items-center justify-start pl-6">
+        <span class="hidden sm:block text-[10px] tracking-[0.35em] uppercase text-champagne/70" style="writing-mode: vertical-rl;">ESTATE GATE • EAST WING</span>
+      </div>
+    </div>
+
+    <!-- Hero Foreground Copy -->
+    <div class="relative z-20 max-w-6xl mx-auto px-6 w-full">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full luxury-glass mb-4">
+        <span class="w-2 h-2 rounded-full bg-champagne"></span>
+        <span class="text-[11px] tracking-[0.25em] uppercase text-champagne">Bespoke Residential Architecture • ₹50L – ₹50Cr+</span>
+      </div>
+
+      <h1 class="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-normal leading-[1.04] text-alabaster max-w-4xl">
         Step Beyond the Gate Into Quiet Luxury.
       </h1>
-      <p class="mt-5 text-alabaster/80 max-w-xl text-sm md:text-base font-light leading-relaxed">
-        Experience bespoke villas, double-height foyers, and curated finishes crafted for discerning homeowners. Scroll down to descend into the residence.
+      <p class="mt-4 text-alabaster/85 max-w-xl text-sm md:text-base font-light leading-relaxed">
+        Walk down our live 3D double-height staircase, inspect natural marble and timber finishes, and explore completed private estates in 360°.
       </p>
 
-      <div class="mt-8 flex flex-wrap items-center gap-5">
-        <a href="#walkthrough" class="bg-champagne text-obsidian px-7 py-3.5 rounded-full text-xs tracking-[0.2em] uppercase font-semibold hover:bg-alabaster transition">
-          Enter The Residence ↓
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <button onclick="openEstateGate()" class="bg-champagne text-obsidian px-7 py-3.5 rounded-full text-xs tracking-[0.2em] uppercase font-semibold hover:bg-alabaster transition cursor-pointer">
+          Open Gates & Walk Down ↓
+        </button>
+        <a href="#tour-360" class="luxury-glass text-alabaster px-6 py-3.5 rounded-full text-xs tracking-[0.2em] uppercase hover:border-champagne transition">
+          360° Live Rooms
         </a>
-        <span class="text-xs tracking-[0.2em] uppercase text-alabaster/60">
-          Scroll to Descend • Level 01 to Atrium
-        </span>
       </div>
     </div>
   </section>
 
-  <!-- 2. STAIRCASE SCROLL WALKTHROUGH (FIRST FLOOR TO GROUND FLOOR FEEL) -->
-  <section id="walkthrough" class="relative h-[220vh] bg-obsidian">
-    <div class="sticky top-0 h-screen w-full overflow-hidden flex items-center">
-      <!-- Staircase Image that scales & pans smoothly on scroll -->
-      <div id="stair-frame" class="absolute inset-0 w-full h-full">
-        <img
-          src="images/stairs.jpg"
-          onerror="this.src='https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2000&q=85'"
-          alt="Luxury Curved Staircase Descent"
-          class="w-full h-full object-cover object-top scale-100"
-        />
-        <div class="absolute inset-0 bg-gradient-to-r from-obsidian/85 via-obsidian/40 to-transparent"></div>
-      </div>
+  <!-- 2. REAL-TIME 3D STAIRCASE DESCENT (FIRST FLOOR TO GROUND FLOOR WALKTHROUGH) -->
+  <section id="walkthrough-3d" class="relative h-[165vh] bg-obsidian border-t border-champagne/20">
+    <div class="sticky top-0 h-screen w-full overflow-hidden">
+      <!-- Live WebGL 3D Canvas -->
+      <canvas id="villa-3d-canvas" class="w-full h-full block"></canvas>
 
-      <!-- Floor Level Indicator -->
-      <div class="relative z-10 max-w-6xl mx-auto px-6 w-full grid md:grid-cols-2 gap-10 items-center">
-        <div>
-          <div class="inline-flex items-center gap-3 px-4 py-1.5 rounded-full luxury-glass mb-5">
-            <span class="w-2 h-2 rounded-full bg-champagne"></span>
-            <span id="floor-label" class="text-[11px] tracking-[0.25em] uppercase text-champagne">
-              Level 01 • Upper Gallery Landing
-            </span>
-          </div>
+      <!-- Subtle Top-Left Live HUD -->
+      <div class="absolute top-8 left-6 md:left-12 z-20 max-w-md luxury-glass p-6 rounded-2xl pointer-events-none">
+        <div class="flex items-center justify-between text-[10px] tracking-[0.25em] uppercase text-champagne mb-2">
+          <span id="live-floor-tag">Level 01 • Upper Staircase Landing</span>
+          <span id="live-step-pct">0%</span>
+        </div>
+        <h2 id="live-floor-title" class="font-serif text-2xl md:text-4xl text-alabaster leading-tight">
+          Descending From First Floor to Ground Atrium
+        </h2>
+        <p id="live-floor-desc" class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+          Scroll down to walk step-by-step down the marble staircase into the grand living floor, or drag horizontally to look around.
+        </p>
 
-          <h2 id="walkthrough-title" class="font-serif text-4xl md:text-6xl text-alabaster leading-tight">
-            Descending Into The Grand Atrium
-          </h2>
-          <p id="walkthrough-desc" class="mt-4 text-alabaster/80 text-sm md:text-base font-light leading-relaxed max-w-md">
-            As you move down the sculptural marble staircase, warm cove lighting and brushed brass railings frame the double-height living lounge below.
-          </p>
-
-          <!-- Progress Bar -->
-          <div class="mt-8 max-w-xs">
-            <div class="flex justify-between text-[11px] uppercase tracking-[0.2em] text-alabaster/60 mb-2">
-              <span>First Floor</span>
-              <span>Ground Atrium</span>
-            </div>
-            <div class="w-full h-[2px] bg-alabaster/20 overflow-hidden">
-              <div id="descent-progress" class="h-full bg-champagne w-0"></div>
-            </div>
-          </div>
+        <div class="mt-4 w-full h-1 bg-alabaster/15 rounded-full overflow-hidden">
+          <div id="live-stair-progress" class="h-full bg-champagne w-0"></div>
         </div>
       </div>
+
+      <!-- Bottom Interaction Hint -->
+      <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 luxury-glass px-5 py-2 rounded-full text-[11px] tracking-[0.2em] uppercase text-alabaster/80">
+        Scroll to Walk Down Stairs • Drag Mouse to Look Around
+      </div>
     </div>
   </section>
 
-  <!-- 3. INTERACTIVE CHANDELIER & 360 ROOM INSPECTOR -->
-  <section id="chandelier" class="py-24 md:py-32 bg-espresso border-t border-champagne/15">
+  <!-- 3. TRUE 360° INTERACTIVE VIRTUAL SHOWROOM -->
+  <section id="tour-360" class="py-24 bg-espresso border-t border-champagne/15">
+    <div class="max-w-6xl mx-auto px-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-6">
+        <div>
+          <p class="text-champagne text-xs tracking-[0.28em] uppercase mb-2">Interactive 360° Spatial Experience</p>
+          <h2 class="font-serif text-4xl md:text-5xl text-alabaster">Explore Every Room in 360°</h2>
+        </div>
+        <p class="text-alabaster/75 text-sm max-w-md font-light">
+          Drag inside the viewer to rotate 360 degrees around the room, or switch spaces below.
+        </p>
+      </div>
+
+      <!-- Room Tabs -->
+      <div class="flex flex-wrap gap-3 mb-6">
+        <button onclick="switch360('living', this)" class="r360-btn bg-champagne text-obsidian px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.16em] font-semibold cursor-pointer">
+          Living Atrium
+        </button>
+        <button onclick="switch360('gallery', this)" class="r360-btn luxury-glass text-alabaster hover:border-champagne px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">
+          Private Art Gallery
+        </button>
+        <button onclick="switch360('bedroom', this)" class="r360-btn luxury-glass text-alabaster hover:border-champagne px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">
+          Master Bedroom
+        </button>
+        <button onclick="switch360('kitchen', this)" class="r360-btn luxury-glass text-alabaster hover:border-champagne px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">
+          Island Kitchen
+        </button>
+        <button onclick="switch360('washroom', this)" class="r360-btn luxury-glass text-alabaster hover:border-champagne px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">
+          Spa Washroom
+        </button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-champagne/30 shadow-2xl">
+        <div id="pano-box" class="w-full h-[450px] md:h-[560px]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CURATED SURFACES & FIXTURES (NATURAL, MARKET-READY ARCHITECTURAL PHOTOGRAPHY) -->
+  <section id="surfaces" class="py-24 bg-obsidian">
     <div class="max-w-6xl mx-auto px-6">
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
         <div>
-          <p class="text-champagne text-xs tracking-[0.28em] uppercase mb-2">Interactive Focal Point</p>
-          <h2 class="font-serif text-4xl md:text-5xl text-alabaster">The Chandelier & Lighting Atelier</h2>
-        </div>
-        <p class="text-alabaster/70 text-sm max-w-md font-light">
-          Move your cursor or drag across the frame to inspect crystal reflections, coffered ceiling geometry, and ambient warmth.
-        </p>
-      </div>
-
-      <!-- Interactive Tilt / Pan Stage -->
-      <div id="tilt-stage" class="relative rounded-2xl overflow-hidden border border-champagne/25 h-[420px] md:h-[560px] cursor-grab active:cursor-grabbing group">
-        <img
-          id="tilt-image"
-          src="images/chandelier.jpg"
-          onerror="this.src='https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=2000&q=85'"
-          alt="Multi-tiered Crystal Chandelier"
-          class="w-full h-full object-cover scale-110 transition-transform duration-200 ease-out"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-transparent to-obsidian/20 pointer-events-none"></div>
-
-        <!-- Interactive Spec Hotspots -->
-        <button onclick="selectSpec('crystal')" class="hotspot-dot absolute top-[32%] left-[42%] w-5 h-5 rounded-full bg-champagne border-2 border-obsidian cursor-pointer" title="Crystal Tiers"></button>
-        <button onclick="selectSpec('ceiling')" class="hotspot-dot absolute top-[18%] right-[28%] w-5 h-5 rounded-full bg-champagne border-2 border-obsidian cursor-pointer" title="Coffered Ceiling"></button>
-        <button onclick="selectSpec('railing')" class="hotspot-dot absolute bottom-[30%] right-[22%] w-5 h-5 rounded-full bg-champagne border-2 border-obsidian cursor-pointer" title="Brass Balustrade"></button>
-
-        <!-- Dynamic Spec Card Overlay -->
-        <div class="absolute bottom-6 left-6 right-6 md:right-auto md:w-96 luxury-glass rounded-xl p-5">
-          <p id="spec-tag" class="text-[11px] tracking-[0.22em] uppercase text-champagne">Click Glowing Points</p>
-          <h3 id="spec-title" class="font-serif text-2xl text-alabaster mt-1">Hand-Cut K9 Crystal Chandelier</h3>
-          <p id="spec-text" class="text-xs text-alabaster/80 mt-2 leading-relaxed">
-            2700K warm dimmable LED core suspended in brushed champagne brass rings for a glare-free evening ambiance.
+          <p class="text-champagne text-xs tracking-[0.28em] uppercase mb-2">Real Architectural Specifications</p>
+          <h2 class="font-serif text-4xl md:text-5xl text-alabaster">Curated Surfaces & Fixtures</h2>
+          <p class="text-alabaster/70 text-sm mt-3 max-w-xl font-light">
+            Authentic, market-available materials—from Italian marble slabs and Burma teak flooring to architectural cove lighting, silent BLDC fans, and spa sanitaryware.
           </p>
         </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="filterSurfaces('all', this)" class="surf-tab bg-champagne text-obsidian px-4 py-2 rounded-full text-xs uppercase tracking-[0.16em] font-semibold cursor-pointer">All</button>
+          <button onclick="filterSurfaces('flooring', this)" class="surf-tab luxury-glass text-alabaster px-4 py-2 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">Flooring & Walls</button>
+          <button onclick="filterSurfaces('lighting', this)" class="surf-tab luxury-glass text-alabaster px-4 py-2 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">Lights & Fans</button>
+          <button onclick="filterSurfaces('bath', this)" class="surf-tab luxury-glass text-alabaster px-4 py-2 rounded-full text-xs uppercase tracking-[0.16em] cursor-pointer">Bath & Kitchen</button>
+        </div>
+      </div>
+
+      <!-- 6 Natural, Realistic Material Cards -->
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- 1. Flooring -->
+        <div data-surf="flooring" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1200&q=85"
+              alt="Natural Hardwood and Marble Flooring"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Flooring • ₹450 – ₹1,800 / sq.ft</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Italian Travertine & Burma Teak</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Honed natural stone slabs and kiln-dried engineered oak planks with acoustic underlayment.
+            </p>
+          </div>
+        </div>
+
+        <!-- 2. Wall Cladding -->
+        <div data-surf="flooring" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=1200&q=85"
+              alt="Fluted Wood and Stone Wall Cladding"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Wall Finishes • Acoustic & Veneer</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Fluted Walnut & Limewash Plaster</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Natural wood louver paneling, brushed brass inlays, and breathable mineral wall textures.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. Architectural Lights & Fans -->
+        <div data-surf="lighting" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?auto=format&fit=crop&w=1200&q=85"
+              alt="Warm Architectural Lighting & Ceiling Fixtures"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Lighting & Air • CRI 95+</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Linear Cove Lights & Silent BLDC Fans</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Glare-free magnetic track lights, warm pendant clusters, and matte-finish designer ceiling fans.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4. Luxury Washroom -->
+        <div data-surf="bath" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=85"
+              alt="Natural Stone Luxury Bathroom"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Spa Sanitaryware • PVD Brass</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Monolithic Vanity & Concealed Showers</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Anti-skid large-format porcelain/marble tiles, fluted glass partitions, and thermostatic mixers.
+            </p>
+          </div>
+        </div>
+
+        <!-- 5. Modular Kitchen -->
+        <div data-surf="bath" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=85"
+              alt="Modern Luxury Kitchen with Island"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Culinary Systems • German Hardware</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Quartzite Island & Handleless Cabinetry</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Soft-close Blum hardware, scratch-resistant matte shutters, and concealed pantry systems.
+            </p>
+          </div>
+        </div>
+
+        <!-- 6. Private Art & Lounge -->
+        <div data-surf="lighting" class="surf-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
+          <div class="h-64 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=85"
+              alt="Curated Wall Art & Lounge"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+            />
+          </div>
+          <div class="p-6">
+            <span class="text-[10px] tracking-[0.22em] uppercase text-champagne">Art & Styling • Bespoke Furniture</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Gallery Spotlighting & Custom Upholstery</h3>
+            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
+              Museum-grade framing walls, handcrafted solid wood furniture, and natural linen textiles.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 4. CURATED PRODUCTS & MATERIALS STUDIO -->
-  <section id="materials" class="py-24 md:py-32 bg-obsidian">
-    <div class="max-w-6xl mx-auto px-6">
-      <div class="text-center max-w-2xl mx-auto mb-14">
-        <p class="text-champagne text-xs tracking-[0.28em] uppercase mb-2">Material & Finish Library</p>
-        <h2 class="font-serif text-4xl md:text-5xl text-alabaster">Curated Surfaces & Fixtures</h2>
-        <p class="text-alabaster/70 text-sm mt-3 font-light">
-          Explore what goes into a ₹50L – ₹1Cr turnkey interior—from imported marble & walnut flooring to designer fans and spa washrooms.
-        </p>
-      </div>
-
-      <!-- Category Filter Tabs -->
-      <div class="flex flex-wrap justify-center gap-3 mb-12">
-        <button onclick="filterMaterial('all', this)" class="mat-tab bg-champagne text-obsidian px-5 py-2 rounded-full text-xs uppercase tracking-[0.18em] font-medium transition">All Elements</button>
-        <button onclick="filterMaterial('flooring', this)" class="mat-tab border border-champagne/40 text-alabaster/80 hover:border-champagne px-5 py-2 rounded-full text-xs uppercase tracking-[0.18em] transition">Flooring & Walls</button>
-        <button onclick="filterMaterial('lighting', this)" class="mat-tab border border-champagne/40 text-alabaster/80 hover:border-champagne px-5 py-2 rounded-full text-xs uppercase tracking-[0.18em] transition">Lights & Fans</button>
-        <button onclick="filterMaterial('washroom', this)" class="mat-tab border border-champagne/40 text-alabaster/80 hover:border-champagne px-5 py-2 rounded-full text-xs uppercase tracking-[0.18em] transition">Luxury Washroom</button>
-      </div>
-
-      <!-- Materials Grid -->
-      <div class="grid md:grid-cols-3 gap-8">
-        <!-- Card 1 -->
-        <div data-cat="flooring" class="mat-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
-          <div class="h-64 overflow-hidden">
-            <img
-              src="images/materials.jpg"
-              onerror="this.src='https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80'"
-              alt="Walnut Flooring & Marble Wall"
-              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-            />
-          </div>
-          <div class="p-6">
-            <span class="text-[11px] tracking-[0.2em] uppercase text-champagne">Flooring & Wall Cladding</span>
-            <h3 class="font-serif text-2xl text-alabaster mt-1">Burmese Walnut & Vein-Cut Marble</h3>
-            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
-              Acoustic engineered hardwood planks paired with book-matched Italian travertine wall panels.
-            </p>
-          </div>
-        </div>
-
-        <!-- Card 2 -->
-        <div data-cat="lighting" class="mat-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
-          <div class="h-64 overflow-hidden">
-            <img
-              src="images/chandelier.jpg"
-              onerror="this.src='https://images.unsplash.com/photo-1540932239986-30128078f3c5?auto=format&fit=crop&w=1200&q=80'"
-              alt="Architectural Lights and Designer Fans"
-              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-            />
-          </div>
-          <div class="p-6">
-            <span class="text-[11px] tracking-[0.2em] uppercase text-champagne">Lights & Sculptural Fans</span>
-            <h3 class="font-serif text-2xl text-alabaster mt-1">Bespoke Pendants & Matte Blades</h3>
-            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
-              Layered cove illumination, fluted glass pendants, and silent aerodynamic BLDC ceiling fans.
-            </p>
-          </div>
-        </div>
-
-        <!-- Card 3 -->
-        <div data-cat="washroom" class="mat-card group rounded-2xl overflow-hidden bg-espresso border border-champagne/20">
-          <div class="h-64 overflow-hidden">
-            <img
-              src="images/washroom.jpg"
-              onerror="this.src='https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=80'"
-              alt="Spa Luxury Washroom"
-              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-            />
-          </div>
-          <div class="p-6">
-            <span class="text-[11px] tracking-[0.2em] uppercase text-champagne">Private Spa Suites</span>
-            <h3 class="font-serif text-2xl text-alabaster mt-1">Monolithic Stone Tub & Gold PVD</h3>
-            <p class="text-xs text-alabaster/75 mt-2 leading-relaxed">
-              Anti-skid honed travertine slabs, frameless rain showers, and brushed champagne PVD fittings.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. PAST RESIDENCES (PORTFOLIO SHOWCASE) -->
-  <section id="portfolio" class="py-24 bg-alabaster text-obsidian">
+  <!-- 5. SIGNATURE RESIDENCES (COMPLETED WORK PORTFOLIO) -->
+  <section id="residences" class="py-24 bg-alabaster text-obsidian">
     <div class="max-w-6xl mx-auto px-6">
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
         <div>
@@ -311,172 +365,386 @@
           <h2 class="font-serif text-4xl md:text-5xl text-obsidian">Signature Residences</h2>
         </div>
         <p class="text-espresso/80 text-sm max-w-md">
-          Selected turnkey bungalows and duplex villas delivered across prime residential enclaves.
+          Turnkey apartments, duplexes, and private villas executed with end-to-end architectural supervision.
         </p>
       </div>
 
       <div class="grid md:grid-cols-2 gap-10">
         <div class="group">
-          <div class="rounded-2xl overflow-hidden h-80 shadow-lg">
+          <div class="rounded-2xl overflow-hidden h-80 shadow-xl">
             <img
-              src="images/gate.jpg"
-              onerror="this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80'"
-              alt="The Obsidian Villa"
+              src="images/living-room.jpg"
+              onerror="this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85'"
+              alt="The Obsidian Courtyard Villa"
               class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
             />
           </div>
           <div class="mt-4 flex items-center justify-between">
             <div>
               <h3 class="font-serif text-2xl text-obsidian">The Obsidian Courtyard Villa</h3>
-              <p class="text-xs text-espresso/70 uppercase tracking-[0.18em] mt-1">6,800 Sq.Ft • Turnkey Architecture & Interior</p>
+              <p class="text-xs text-espresso/70 uppercase tracking-[0.18em] mt-1">7,200 Sq.Ft • Turnkey Villa & Landscape</p>
             </div>
-            <span class="text-xs font-semibold uppercase tracking-[0.15em] text-espresso border-b border-espresso pb-1">2025</span>
+            <span class="text-xs font-semibold uppercase tracking-[0.15em] text-espresso border-b border-espresso pb-1">₹4.8 Cr</span>
           </div>
         </div>
 
         <div class="group">
-          <div class="rounded-2xl overflow-hidden h-80 shadow-lg">
+          <div class="rounded-2xl overflow-hidden h-80 shadow-xl">
             <img
-              src="images/stairs.jpg"
-              onerror="this.src='https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80'"
-              alt="Aurelia Duplex Atrium"
+              src="images/art-gallery.jpg"
+              onerror="this.src='https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85'"
+              alt="Aurelia Collector Penthouse"
               class="w-full h-full object-cover group-hover:scale-105 transition duration-700"
             />
           </div>
           <div class="mt-4 flex items-center justify-between">
             <div>
-              <h3 class="font-serif text-2xl text-obsidian">Aurelia Double-Height Duplex</h3>
-              <p class="text-xs text-espresso/70 uppercase tracking-[0.18em] mt-1">5,400 Sq.Ft • Bespoke Lighting & Italian Marble</p>
+              <h3 class="font-serif text-2xl text-obsidian">Aurelia Collector's Duplex</h3>
+              <p class="text-xs text-espresso/70 uppercase tracking-[0.18em] mt-1">5,400 Sq.Ft • Private Gallery & Italian Marble</p>
             </div>
-            <span class="text-xs font-semibold uppercase tracking-[0.15em] text-espresso border-b border-espresso pb-1">2026</span>
+            <span class="text-xs font-semibold uppercase tracking-[0.15em] text-espresso border-b border-espresso pb-1">₹2.9 Cr</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 6. PRIVATE CONSULTATION FOOTER -->
-  <footer id="contact" class="py-24 bg-obsidian border-t border-champagne/20">
-    <div class="max-w-4xl mx-auto px-6 text-center">
-      <p class="text-champagne text-xs tracking-[0.3em] uppercase mb-3">Commission Your Space</p>
-      <h2 class="font-serif text-4xl md:text-6xl text-alabaster">Begin Your Residence Walkthrough</h2>
-      <p class="text-alabaster/70 text-sm md:text-base mt-4 max-w-xl mx-auto font-light">
-        Schedule a private design consultation to explore custom material boards, 3D spatial layouts, and turnkey execution timelines.
-      </p>
+  <!-- 6. ₹50 LAKH TO ₹50 CRORE+ LIVE BUDGET ESTIMATOR -->
+  <section id="estimator" class="py-24 bg-espresso border-t border-champagne/20">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <p class="text-champagne text-xs tracking-[0.28em] uppercase mb-2">Investment & Sq. Ft. Calculator</p>
+        <h2 class="font-serif text-4xl md:text-5xl text-alabaster">From ₹50 Lakhs to ₹50 Crores+</h2>
+        <p class="text-alabaster/70 text-sm mt-3 font-light">
+          Select your finish tier and property size to calculate an indicative turnkey project estimate.
+        </p>
+      </div>
 
-      <form onsubmit="handleInquiry(event)" class="mt-10 grid sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
+      <div class="luxury-glass rounded-3xl p-7 md:p-10">
+        <div class="grid md:grid-cols-3 gap-4 mb-8">
+          <button onclick="selectBudgetTier(3000, 'Signature Luxury (₹50L – ₹1.5Cr)', this)" class="b-tier text-left p-5 rounded-2xl border-2 border-champagne bg-champagne/15 transition cursor-pointer">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-champagne">₹2,500 – ₹3,500 / sq.ft</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Signature Home</h3>
+            <p class="text-xs text-alabaster/70 mt-1">1,800–4,500 sq.ft luxury apartments with veneer, cove lighting & modular kitchen.</p>
+          </button>
+
+          <button onclick="selectBudgetTier(5500, 'Grand Villa Estate (₹2Cr – ₹10Cr)', this)" class="b-tier text-left p-5 rounded-2xl border border-champagne/25 hover:border-champagne transition cursor-pointer">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-champagne">₹4,500 – ₹6,500 / sq.ft</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Grand Villa Estate</h3>
+            <p class="text-xs text-alabaster/70 mt-1">Italian marble, double-height louvers, home automation & custom furniture.</p>
+          </button>
+
+          <button onclick="selectBudgetTier(10000, 'Ultra-Bespoke Mansion (₹10Cr – ₹50Cr+)', this)" class="b-tier text-left p-5 rounded-2xl border border-champagne/25 hover:border-champagne transition cursor-pointer">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-champagne">₹8,500 – ₹15,000+ / sq.ft</span>
+            <h3 class="font-serif text-2xl text-alabaster mt-1">Ultra-Bespoke Estate</h3>
+            <p class="text-xs text-alabaster/70 mt-1">Private art galleries, imported book-matched stone, spa suites & collectible art.</p>
+          </button>
+        </div>
+
+        <div class="mb-8">
+          <div class="flex justify-between items-center mb-2">
+            <label class="text-xs uppercase tracking-[0.2em] text-alabaster/80">Total Built-Up Area (Sq. Ft.)</label>
+            <span id="sqft-val" class="font-serif text-3xl text-champagne">2,500 sq.ft</span>
+          </div>
+          <input id="sqft-range" type="range" min="1500" max="40000" step="500" value="2500" oninput="calcBudget()" class="w-full accent-champagne cursor-pointer" />
+        </div>
+
+        <div class="bg-obsidian rounded-2xl p-6 border border-champagne/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p id="selected-tier-name" class="text-xs uppercase tracking-[0.2em] text-champagne">Signature Luxury (₹50L – ₹1.5Cr)</p>
+            <p class="text-xs text-alabaster/65 mt-1">Includes Architecture, Woodwork, Flooring, Lighting & Execution</p>
+          </div>
+          <div class="sm:text-right">
+            <span class="text-[10px] uppercase tracking-[0.2em] text-alabaster/60 block">Indicative Turnkey Estimate</span>
+            <span id="final-cost" class="font-serif text-3xl md:text-4xl text-champagne font-semibold">₹75.0 Lakhs</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. FOOTER & CONSULTATION -->
+  <footer id="contact" class="py-20 bg-obsidian border-t border-champagne/20">
+    <div class="max-w-4xl mx-auto px-6 text-center">
+      <p class="text-champagne text-xs tracking-[0.3em] uppercase mb-3">Commission Your Residence</p>
+      <h2 class="font-serif text-4xl md:text-5xl text-alabaster">Schedule a Private Design Walkthrough</h2>
+      <form onsubmit="submitConsult(event)" class="mt-8 grid sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
         <input type="text" required placeholder="Your Name" class="bg-espresso border border-champagne/30 rounded-lg px-4 py-3.5 text-sm text-alabaster focus:outline-none focus:border-champagne" />
         <input type="tel" required placeholder="Phone / WhatsApp" class="bg-espresso border border-champagne/30 rounded-lg px-4 py-3.5 text-sm text-alabaster focus:outline-none focus:border-champagne" />
         <button type="submit" class="bg-champagne text-obsidian font-semibold text-xs uppercase tracking-[0.2em] rounded-lg px-6 py-3.5 hover:bg-alabaster transition cursor-pointer">
           Request Callback
         </button>
       </form>
-      <p id="form-msg" class="text-champagne text-xs mt-4 hidden">Thank you. Our Principal Architect will connect with you shortly.</p>
-
-      <div class="mt-16 pt-8 border-t border-alabaster/10 flex flex-col sm:flex-row justify-between items-center text-xs text-alabaster/50 gap-4">
-        <span>© 2026 AURELIA ATELIER. All Rights Reserved.</span>
-        <span>Luxury Turnkey Interiors • ₹50L – ₹2Cr+ Residences</span>
-      </div>
+      <p id="consult-done" class="text-champagne text-xs mt-4 hidden">Thank you. Our Principal Architect will connect with you shortly.</p>
     </div>
   </footer>
 
-  <!-- INTERACTIVE SCRIPTS -->
+  <!-- SCRIPTS -->
   <script>
-    gsap.registerPlugin(ScrollTrigger);
+    // 1. AUTO-HIDE HEADER ON SCROLL DOWN, SHOW ON SCROLL UP
+    let lastScrollY = window.scrollY;
+    const header = document.getElementById("main-header");
 
-    // 1. Staircase Scroll Descent Animation
-    gsap.to("#stair-frame img", {
-      scale: 1.24,
-      yPercent: -10,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "#walkthrough",
-        start: "top top",
-        end: "bottom bottom",
-        scrub: 1,
-        onUpdate: (self) => {
-          const p = Math.round(self.progress * 100);
-          document.getElementById("descent-progress").style.width = p + "%";
+    window.addEventListener("scroll", () => {
+      const currentScrollY = window.scrollY;
+      if (currentScrollY > 120 && currentScrollY > lastScrollY) {
+        header.classList.add("header-hidden");
+      } else {
+        header.classList.remove("header-hidden");
+      }
+      lastScrollY = currentScrollY;
+    }, { passive: true });
 
-          const floorLabel = document.getElementById("floor-label");
-          const title = document.getElementById("walkthrough-title");
-          const desc = document.getElementById("walkthrough-desc");
+    // 2. HERO SPLIT GATE OPEN ANIMATION
+    function openEstateGate() {
+      document.getElementById("gate-curtain").classList.add("gates-opened");
+      document.getElementById("hero-bg").style.transform = "scale(1.16)";
+      setTimeout(() => {
+        document.getElementById("walkthrough-3d").scrollIntoView({ behavior: "smooth" });
+      }, 650);
+    }
 
-          if (p < 45) {
-            floorLabel.textContent = "Level 01 • Upper Gallery Landing";
-            title.textContent = "Descending Into The Grand Atrium";
-            desc.textContent = "As you move down the sculptural marble staircase, warm cove lighting and brushed brass railings frame the double-height living lounge below.";
-          } else {
-            floorLabel.textContent = "Ground Level • Main Living Lounge";
-            title.textContent = "Arriving At The Heart Of The Home";
-            desc.textContent = "Expansive travertine flooring, bespoke seating, and panoramic garden glazing create an effortless indoor-outdoor sanctuary.";
-          }
+    window.addEventListener("scroll", () => {
+      if (window.scrollY > 80) {
+        document.getElementById("gate-curtain").classList.add("gates-opened");
+      } else {
+        document.getElementById("gate-curtain").classList.remove("gates-opened");
+      }
+    }, { passive: true });
+
+    // 3. REAL-TIME 3D STAIRCASE DESCENT (THREE.JS PROCEDURAL LUXURY ATRIUM)
+    (function initLive3DStaircase() {
+      const canvas = document.getElementById("villa-3d-canvas");
+      const section = document.getElementById("walkthrough-3d");
+      if (!canvas || !window.THREE) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0d0d0d);
+      scene.fog = new THREE.FogExp2(0x0d0d0d, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Warm Luxury Lighting
+      const ambient = new THREE.AmbientLight(0xfff1dc, 0.55);
+      scene.add(ambient);
+
+      const chandelierLight = new THREE.PointLight(0xffd28a, 2.2, 35);
+      chandelierLight.position.set(0, 9.5, -2);
+      scene.add(chandelierLight);
+
+      const stairLight = new THREE.PointLight(0xc5a059, 1.5, 25);
+      stairLight.position.set(-3, 6, 3);
+      scene.add(stairLight);
+
+      // Materials
+      const marbleFloorMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.25, metalness: 0.1 });
+      const darkStepMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.35, metalness: 0.2 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xc5a059, roughness: 0.25, metalness: 0.85 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x171412, roughness: 0.8 });
+
+      // Ground Floor Atrium
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), marbleFloorMat);
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      // Architectural Walls & Columns
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(28, 14, 0.5), wallMat);
+      backWall.position.set(0, 7, -12);
+      scene.add(backWall);
+
+      [-7, 7].forEach(xPos => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 13, 24), marbleFloorMat);
+        col.position.set(xPos, 6.5, -8);
+        scene.add(col);
+      });
+
+      // Upper First Floor Gallery Balcony
+      const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 7), darkStepMat);
+      upperDeck.position.set(0, 5.2, 7.5);
+      scene.add(upperDeck);
+
+      // 3D Grand Staircase Steps (From Y=5.2 First Floor down to Y=0 Ground Floor)
+      const totalSteps = 18;
+      for (let i = 0; i < totalSteps; i++) {
+        const t = i / totalSteps;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 0.65), darkStepMat);
+        const y = 5.0 - i * 0.28;
+        const z = 4.2 - i * 0.52;
+        const x = Math.sin(t * Math.PI * 0.65) * -1.4;
+        step.position.set(x, y, z);
+        scene.add(step);
+
+        // Gold Step Strip & Railing Post
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(4.22, 0.04, 0.06), goldMat);
+        strip.position.set(x, y + 0.14, z - 0.31);
+        scene.add(strip);
+
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8), goldMat);
+        post.position.set(x + 1.95, y + 0.65, z);
+        scene.add(post);
+      }
+
+      // Sculptural Multi-Tiered Chandelier Overhead
+      const chandelierGroup = new THREE.Group();
+      [1.8, 1.3, 0.8].forEach((radius, idx) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.05, 12, 48), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 9.8 - idx * 0.75;
+        chandelierGroup.add(ring);
+      });
+      scene.add(chandelierGroup);
+
+      // Ground Lounge Sofa Block
+      const loungeBase = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.65, 2.2), new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.7 }));
+      loungeBase.position.set(1.5, 0.35, -7.5);
+      scene.add(loungeBase);
+
+      // Mouse Look Offset
+      let yawOffset = 0;
+      let isDragging = false;
+      let prevX = 0;
+
+      canvas.addEventListener("mousedown", (e) => { isDragging = true; prevX = e.clientX; });
+      window.addEventListener("mouseup", () => { isDragging = false; });
+      window.addEventListener("mousemove", (e) => {
+        if (!isDragging) return;
+        yawOffset += (e.clientX - prevX) * 0.004;
+        prevX = e.clientX;
+      });
+
+      // Scroll-Driven Descent From First Floor (Y=6.8) Down to Ground Floor (Y=1.8)
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+
+        const rect = section.getBoundingClientRect();
+        const scrollable = section.offsetHeight - window.innerHeight;
+        let progress = 0;
+        if (scrollable > 0) {
+          progress = Math.min(1, Math.max(0, -rect.top / scrollable));
         }
+
+        // Smooth camera descent along staircase path
+        const targetY = 6.8 - progress * 4.9;
+        const targetZ = 6.2 - progress * 8.2;
+        const targetX = Math.sin(progress * Math.PI * 0.65) * -1.1;
+
+        camera.position.x += (targetX - camera.position.x) * 0.08;
+        camera.position.y += (targetY - camera.position.y) * 0.08;
+        camera.position.z += (targetZ - camera.position.z) * 0.08;
+
+        const lookTarget = new THREE.Vector3(
+          Math.sin(yawOffset) * 5,
+          targetY - 1.3 + progress * 0.8,
+          targetZ - 6
+        );
+        camera.lookAt(lookTarget);
+
+        chandelierGroup.rotation.y += 0.003;
+
+        // Update HUD Labels
+        const pct = Math.round(progress * 100);
+        document.getElementById("live-step-pct").textContent = pct + "%";
+        document.getElementById("live-stair-progress").style.width = pct + "%";
+
+        if (progress < 0.48) {
+          document.getElementById("live-floor-tag").textContent = "Level 01 • Upper Staircase Landing";
+          document.getElementById("live-floor-title").textContent = "Descending From First Floor";
+        } else {
+          document.getElementById("live-floor-tag").textContent = "Ground Floor • Main Living Atrium";
+          document.getElementById("live-floor-title").textContent = "Arrived At Ground Living Hall";
+        }
+
+        renderer.render(scene, camera);
       }
-    });
+      animate3D();
 
-    // 2. Interactive Chandelier Mouse/Touch Pan Effect
-    const stage = document.getElementById("tilt-stage");
-    const tiltImg = document.getElementById("tilt-image");
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
 
-    stage.addEventListener("mousemove", (e) => {
-      const rect = stage.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width - 0.5) * -28;
-      const y = ((e.clientY - rect.top) / rect.height - 0.5) * -28;
-      tiltImg.style.transform = `scale(1.14) translate(${x}px, ${y}px)`;
-    });
-
-    stage.addEventListener("mouseleave", () => {
-      tiltImg.style.transform = "scale(1.1) translate(0px, 0px)";
-    });
-
-    // 3. Hotspot Details Switcher
-    const specs = {
-      crystal: {
-        tag: "Signature Chandelier",
-        title: "Hand-Cut K9 Crystal Chandelier",
-        text: "2700K warm dimmable LED core suspended in brushed champagne brass rings for a glare-free evening ambiance."
-      },
-      ceiling: {
-        tag: "Ceiling Architecture",
-        title: "Dark Walnut Coffered Ceiling",
-        text: "Precision acoustic wood paneling with recessed linear cove lighting for dramatic vertical depth."
-      },
-      railing: {
-        tag: "Metalwork Detail",
-        title: "Brushed Champagne Brass Balustrade",
-        text: "Custom-forged vertical metallic pickets finished in satin PVD gold coating."
-      }
+    // 4. TRUE 360° ROOM VIEWER
+    const panoRooms = {
+      living: "images/living-room.jpg",
+      gallery: "images/art-gallery.jpg",
+      bedroom: "images/bedroom.jpg",
+      kitchen: "images/kitchen-dining.jpg",
+      washroom: "images/washroom.jpg"
     };
 
-    function selectSpec(key) {
-      document.getElementById("spec-tag").textContent = specs[key].tag;
-      document.getElementById("spec-title").textContent = specs[key].title;
-      document.getElementById("spec-text").textContent = specs[key].text;
-    }
-
-    // 4. Material Category Filter
-    function filterMaterial(cat, btn) {
-      document.querySelectorAll(".mat-tab").forEach(t => {
-        t.classList.remove("bg-champagne", "text-obsidian", "font-medium");
-        t.classList.add("border", "border-champagne/40", "text-alabaster/80");
-      });
-      btn.classList.add("bg-champagne", "text-obsidian", "font-medium");
-      btn.classList.remove("border", "border-champagne/40", "text-alabaster/80");
-
-      document.querySelectorAll(".mat-card").forEach(card => {
-        if (cat === "all" || card.dataset.cat === cat) {
-          card.style.display = "block";
-        } else {
-          card.style.display = "none";
-        }
+    let panoInstance = null;
+    function loadPano(key) {
+      if (panoInstance) panoInstance.destroy();
+      panoInstance = pannellum.viewer("pano-box", {
+        type: "equirectangular",
+        panorama: panoRooms[key],
+        autoLoad: true,
+        autoRotate: -2,
+        showZoomCtrl: true,
+        showFullscreenCtrl: true,
+        hfov: 95,
+        haov: 360,
+        vaov: 110
       });
     }
 
-    // 5. Inquiry Form Handler
-    function handleInquiry(e) {
+    function switch360(key, btn) {
+      document.querySelectorAll(".r360-btn").forEach(b => {
+        b.classList.remove("bg-champagne", "text-obsidian", "font-semibold");
+        b.classList.add("luxury-glass", "text-alabaster");
+      });
+      btn.classList.add("bg-champagne", "text-obsidian", "font-semibold");
+      btn.classList.remove("luxury-glass", "text-alabaster");
+      loadPano(key);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => loadPano("living"));
+
+    // 5. SURFACES FILTER
+    function filterSurfaces(cat, btn) {
+      document.querySelectorAll(".surf-tab").forEach(t => {
+        t.classList.remove("bg-champagne", "text-obsidian", "font-semibold");
+        t.classList.add("luxury-glass", "text-alabaster");
+      });
+      btn.classList.add("bg-champagne", "text-obsidian", "font-semibold");
+      btn.classList.remove("luxury-glass", "text-alabaster");
+
+      document.querySelectorAll(".surf-card").forEach(c => {
+        c.style.display = (cat === "all" || c.dataset.surf === cat) ? "block" : "none";
+      });
+    }
+
+    // 6. BUDGET CALCULATOR (₹50L - ₹50CR+)
+    let ratePerSqft = 3000;
+    function selectBudgetTier(rate, label, btn) {
+      ratePerSqft = rate;
+      document.getElementById("selected-tier-name").textContent = label;
+      document.querySelectorAll(".b-tier").forEach(b => {
+        b.classList.remove("border-2", "border-champagne", "bg-champagne/15");
+        b.classList.add("border", "border-champagne/25");
+      });
+      btn.classList.add("border-2", "border-champagne", "bg-champagne/15");
+      btn.classList.remove("border-champagne/25");
+      calcBudget();
+    }
+
+    function calcBudget() {
+      const area = parseInt(document.getElementById("sqft-range").value, 10);
+      document.getElementById("sqft-val").textContent = area.toLocaleString("en-IN") + " sq.ft";
+      const total = area * ratePerSqft;
+      const cr = total / 10000000;
+      const lk = total / 100000;
+      document.getElementById("final-cost").textContent = cr >= 1 ? `₹${cr.toFixed(2)} Crores` : `₹${lk.toFixed(1)} Lakhs`;
+    }
+
+    function submitConsult(e) {
       e.preventDefault();
-      document.getElementById("form-msg").classList.remove("hidden");
+      document.getElementById("consult-done").classList.remove("hidden");
       e.target.reset();
     }
   </script>
